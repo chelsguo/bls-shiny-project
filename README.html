@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Final Project: Where Work Pays - U.S. Wages, Inflation, and Geography</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1f2328; max-width: 960px; margin: 24px auto; padding: 0 16px;">
+<div style="font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1f2328;">
+<h1 style="margin-top: 0; font-size: 26px; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 8px;"><strong>Final
+Project: Where Work Pays - U.S. Wages, Inflation, and
+Geography</strong></h1>
+<p>In this final project, you will use official <strong>U.S. Bureau of
+Labor Statistics (BLS)</strong> datasets and R (<strong>tidyverse</strong>,
+<strong>ggplot2</strong>, <strong>shiny</strong>, <strong>shinydashboard</strong>,
+and <strong>lm()</strong>) to build an <strong>interactive 3-tab R Shiny
+Data Story (<strong>app.R</strong>)</strong> investigating how wages,
+inflation, job turnover, and geographic location interact across the
+American labor market. Together, these datasets provide monthly
+macroeconomic time series (<strong>2015–2025</strong>), county-level
+industry distributions, and occupational wage percentiles across more
+than 300 Metropolitan Statistical Areas (MSAs).</p>
+<blockquote style="border-left: 4px solid #0969da; background-color: #f6f8fa; margin: 16px 0; padding: 10px 14px;">
+<p><strong>Important:</strong> The datasets are <strong>not</strong>
+included in this repository - you must download them yourself by running
+the starter script <strong>fetch_bls_data.R</strong>. Use <strong>at least 2
+of the 4 BLS datasets</strong> tailored to your chosen lens, and build
+your dashboard on top of the provided 3-tab starter template
+<strong>app.R</strong> (which already includes all responsive layout CSS and
+<strong># TODO</strong> markers showing exactly where to place your R code).
+If you wish, you may download other datasets of your choosing, though
+this is not required.</p>
+</blockquote>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Project
+Deliverables ("What Goes Where")</strong></h3>
+<p>Your project has <strong>two code deliverables</strong> (run locally
+via <strong>Rscript fetch_bls_data.R</strong> and
+<strong>shiny::runApp()</strong>; cloud deployment to Posit Connect Cloud is
+<strong>optional extra credit</strong>):</p>
+<table style="border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px;">
+<thead style="background-color: #f4f6f8; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">
+<tr>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">File</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>fetch_bls_data.R</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Acquires the BLS datasets into
+<strong>data/</strong> (customized with your chosen NAICS sectors / time
+series). Run this locally to populate <strong>data/</strong>;
+<strong>never</strong> call live BLS APIs inside
+<strong>app.R</strong>.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>app.R</strong></strong>
+<em>(starting from the provided <strong>app.R</strong> template, plus
+<strong>data/</strong>)</em></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Your complete 3-tab interactive
+Shiny Data Story</strong>: loads and cleans your chosen
+<strong>data/*.csv</strong> files, runs your statistical hypothesis test,
+presents your introduction, data audit, <strong>6+ interactive
+<strong>ggplot2</strong> visualizations (EDA)</strong>, written insights,
+and - in the final modeling section - builds your <strong>lm()</strong>
+model with diagnostics and a live <strong>predict()</strong> predictor
+tailored to your chosen topic (e.g., wages, inflation, unemployment, job
+turnover, employment scale, etc.).</td>
+</tr>
+</tbody>
+</table>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h2 style="margin-top: 28px; font-size: 21px; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 6px;"><strong>Setup &amp; Fetching the
+Data</strong></h2>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Prerequisites:
+Install R &amp; RStudio First</strong></h3>
+<p>Before running <strong>fetch_bls_data.R</strong> or
+<strong>shiny::runApp()</strong>, make sure you have <strong>R
+(<strong>&gt;= 4.1.0</strong>, recommended R <strong>4.4.x</strong> or
+<strong>4.5.x</strong>)</strong> and <strong>RStudio Desktop</strong>
+installed on your computer (see <em>Module 1: Installing R and RStudio
+Desktop</em> if you need setup instructions).</p>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Install Required R
+Packages</strong></h3>
+<pre style="border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.45; color: #1f2328;">install.packages(c(
+  &quot;httr2&quot;, &quot;jsonlite&quot;, &quot;tidyverse&quot;, &quot;readxl&quot;, &quot;scales&quot;,
+  &quot;broom&quot;, &quot;shiny&quot;, &quot;shinydashboard&quot;, &quot;ggridges&quot;
+))</pre>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Run the Data-Fetching
+Script</strong></h3>
+<p>From inside the <strong>306/</strong> directory:</p>
+<pre style="border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.45; color: #1f2328;">Rscript fetch_bls_data.R</pre>
+<p><em>(Optional)</em> If you modify <strong>fetch_bls_data.R</strong> to
+pull 20 years in a single API call instead of 10-year chunks and raise
+the daily rate limit from 25 to 500 queries, register for a free key at
+<a
+href="https://data.bls.gov/registrationEngine/"><span>https://data.bls.gov/registrationEngine/</span></a>
+and set <strong>BLS_API_KEY</strong> before running:</p>
+<pre style="border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.45; color: #1f2328;">export BLS_API_KEY=&quot;your_key_here&quot;
+Rscript fetch_bls_data.R</pre>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>BLS Acronyms &amp;
+Glossary</strong></h3>
+<ul>
+<li><strong>BLS</strong> - <em>Bureau of Labor Statistics</em>, the
+principal U.S. federal agency measuring labor market activity, working
+conditions, and price changes.</li>
+<li><strong>CPI / CPI-U</strong> - <em>Consumer Price Index (All Urban
+Consumers)</em>, measuring monthly inflation across consumer goods and
+services (overall, core, food, shelter, energy).</li>
+<li><strong>CES</strong> - <em>Current Employment Statistics</em>, an
+employer payroll survey tracking total nonfarm jobs and average hourly
+earnings.</li>
+<li><strong>LAUS / CPS</strong> - <em>Local Area Unemployment Statistics
+/ Current Population Survey</em>, household-based data producing the
+official unemployment rate (U-3).</li>
+<li><strong>JOLTS</strong> - <em>Job Openings and Labor Turnover
+Survey</em>, tracking monthly job openings, hires, voluntary quits, and
+layoffs/discharges.</li>
+<li><strong>QCEW</strong> - <em>Quarterly Census of Employment and
+Wages</em>, near-complete county-level employment and weekly wage counts
+derived from Unemployment Insurance filings.</li>
+<li><strong>OEWS</strong> - <em>Occupational Employment and Wage
+Statistics</em>, annual estimates of employment and wage percentiles
+(10th–90th) by occupation and region.</li>
+<li><strong>NAICS</strong> - <em>North American Industry Classification
+System</em>, numeric codes grouping businesses by industry (e.g.,
+<strong>51</strong> Information, <strong>62</strong> Healthcare).</li>
+<li><strong>SOC</strong> - <em>Standard Occupational
+Classification</em>, hierarchical codes grouping workers by
+occupation.</li>
+<li><strong>MSA</strong> - <em>Metropolitan Statistical Area</em>, a
+U.S. metro region (city + surrounding suburbs).</li>
+<li><strong>FIPS &amp; <strong>US000</strong></strong> - <em>Federal
+Information Processing Standards</em> 5-character geographic ID used in
+QCEW: e.g., <strong>"06085"</strong> = a single county (Santa Clara County,
+CA), <strong>"06000"</strong> = an entire state (California statewide
+total), and <strong><strong>"US000"</strong></strong> = the <strong>entire
+United States national total</strong> (dropped by
+<strong>fetch_bls_data.R</strong> from <strong>bls_qcew_county.csv</strong> to
+avoid double-counting, but useful as an official national benchmark in
+Task 3).</li>
+<li><strong>Location Quotient (<strong>loc_quotient</strong>)</strong> -
+Ratio measuring whether an occupation is more (<strong>&gt; 1.0</strong>) or
+less (<strong>&lt; 1.0</strong>) concentrated in a metro area than the U.S.
+average.</li>
+</ul>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Real-World
+Chart &amp; Dashboard Examples Online</strong></h3>
+<p>Explore how these exact datasets are visualized publicly for
+inspiration (notice that official portals mostly use line, bar, and map
+views; your violin, ridgeline, and dumbbell charts will go deeper):</p>
+<ul>
+<li><strong>Official BLS Visuals:</strong> <a
+href="https://www.bls.gov/charts/">BLS News Release Charts</a> · <a
+href="https://www.bls.gov/opub/ted/">The Economics Daily (TED)</a> · <a
+href="https://data.bls.gov/maps/cew/us">QCEW County Map</a> · <a
+href="https://www.bls.gov/oes/current/oessrcst.htm">OEWS Maps</a> &amp;
+<a href="https://www.bls.gov/oes/current/oessrci.htm">Charts</a></li>
+<li><a href="https://usafacts.org">USAFacts</a> (nominal vs. real wage
+comparisons)</li>
+<li><strong>Interactive Series Explorers (FRED):</strong> <a
+href="https://fred.stlouisfed.org/series/CES0500000003">Hourly Earnings
+(<strong>CES0500000003</strong>)</a> · <a
+href="https://fred.stlouisfed.org/series/CPIAUCSL">CPI
+(<strong>CPIAUCSL</strong>)</a> · <a
+href="https://fred.stlouisfed.org/series/JTSJOL">JOLTS Openings
+(<strong>JTSJOL</strong>)</a> · <a
+href="https://fred.stlouisfed.org/series/UNRATE">Unemployment
+(<strong>UNRATE</strong>)</a></li>
+</ul>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h2 style="margin-top: 28px; font-size: 21px; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 6px;"><strong>Project Tasks &amp;
+Execution Hints</strong></h2>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Task
+1: Acquire Data &amp; Define Your Analytical Focus</strong></h3>
+<ol type="1">
+<li><strong>Download the starter datasets and expand your
+scope:</strong>
+<ul>
+<li>Run <strong>Rscript fetch_bls_data.R</strong> to generate the starter
+CSVs in <strong>data/</strong>.</li>
+<li>Open <strong>fetch_bls_data.R</strong> and <strong>uncomment or add
+extra datasets</strong> that fit your topic - for example, additional
+NAICS industries in <strong>qcew_industries</strong>, extra BLS series IDs
+in <strong>series_map</strong>, or the commented-out blocks for OEWS
+statewide (<strong>st</strong>), nonmetropolitan (<strong>bos</strong>), or
+prior-year/quarterly QCEW data.</li>
+</ul></li>
+<li><strong>Choose one primary focus area (or design your own), pick at
+least 2 of the 4 BLS datasets, and write 3–5 research questions</strong>
+that connect across them. <em>(Wages are a great focus, or you can
+explore inflation, unemployment, hiring/quits, business size, or
+regional job mix - choose whichever topic interests you most!)</em>
+<ul>
+<li><strong>Wages, Inflation &amp; Job Turnover
+(<strong>bls_timeseries.csv</strong> + QCEW or OEWS):</strong> Compare how
+paychecks (<strong>Avg_Hourly_Earnings_Private</strong>), inflation
+(<strong>CPI_*</strong> for Shelter, Food, Energy), unemployment, and JOLTS
+hiring, quits, and layoffs moved from 2015–2025.
+<ul>
+<li><em>Hint:</em> Pivot wide (<strong>pivot_wider()</strong>), rescale
+series to <strong>Index = 100</strong> for your chosen window, compare
+Year-over-Year % changes across eras (<strong>2015–2019</strong>,
+<strong>2020</strong>, <strong>2021–2023</strong>, <strong>2024–2025</strong>), and
+engineer <strong>Real_Wage</strong> or <strong>quits_to_layoffs</strong>.</li>
+</ul></li>
+<li><strong>Industry Spotlight (<strong>bls_qcew_county.csv</strong> +
+<strong>bls_oews_national.csv</strong>):</strong> Compare sectors such as
+Tech, Healthcare, Manufacturing, Finance, or Retail/Hospitality on
+wages, total jobs, business count, or workplace size
+(<strong>workers_per_estab</strong>).
+<ul>
+<li><em>Hint:</em> Drop total/non-county QCEW rows and group detailed
+OEWS jobs by 2-digit SOC prefixes (<strong>"15-"</strong> Tech/Math,
+<strong>"29-"</strong> Healthcare, <strong>"51-"</strong> Production,
+<strong>"41-"</strong> Sales, <strong>"35-"</strong> Food Prep).</li>
+</ul></li>
+<li><strong>Geographic Divide (<strong>bls_qcew_county.csv</strong> +
+<strong>bls_oews_msa.csv</strong>):</strong> Compare 3–5 states, U.S.
+regions, or metro areas (e.g., San Jose, Detroit, Las Vegas, DC) on pay
+levels, local job mix (<strong>jobs_1000</strong>), and occupational
+specialization (<strong>loc_quotient</strong>).
+<ul>
+<li><em>Hint:</em> Join <strong>state_lookup</strong> on the 2-digit
+<strong>state_fips</strong> prefix in QCEW, and compare
+<strong>o_group == "major"</strong> or <strong>"detailed"</strong> roles across
+MSAs.</li>
+</ul></li>
+<li><strong>Career Earnings &amp; Pay Gaps
+(<strong>bls_oews_national.csv</strong> +
+<strong>bls_oews_msa.csv</strong>):</strong> Contrast entry-level
+(<strong>a_pct10</strong>), typical (<strong>a_median</strong>), and senior
+(<strong>a_pct90</strong>) pay across occupations and metro areas.
+<ul>
+<li><em>Hint:</em> Filter to <strong>o_group == "detailed"</strong> and
+compute <strong>spread_ratio</strong> (<strong>a_pct90 / a_pct10</strong>),
+dollar gap (<strong>a_pct90 - a_pct10</strong>), or
+<strong>pay_skew</strong>.</li>
+</ul></li>
+</ul></li>
+</ol>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Task 2: Audit,
+Clean &amp; Prepare the Datasets</strong></h3>
+<p><strong>fetch_bls_data.R</strong> already parses API dates, drops
+<strong>"M13"</strong> annual-average duplicates from monthly series,
+coerces OEWS <strong>*</strong> / <strong>#</strong> / <strong>**</strong>
+suppression markers to <strong>NA</strong>, and drops QCEW <strong>"N"</strong>
+suppressed rows. <strong>Real-world gaps and quirks still remain in the
+downloaded CSVs; you must audit, clean, and document your preparation
+steps</strong> at the top of <strong>app.R</strong> (running once at startup
+before <strong>ui</strong>/<strong>server</strong>) and summarize them in your
+app's <strong>Overview &amp; Data Audit</strong> tab:</p>
+<ol type="1">
+<li><strong>Missing Values in <strong>bls_timeseries.csv</strong>
+(<strong>2025-10-01</strong>):</strong>
+<ul>
+<li><em>Hint:</em> Inspect missing values
+(<strong>colSums(is.na(...))</strong>) and read the <strong>footnotes</strong>
+column. Several CPI metrics and the unemployment rate are
+<strong>NA</strong> in October 2025 due to the 2025 lapse in appropriations.
+Decide and justify how to handle them (e.g., check how
+<strong>lag(value, 12)</strong> behaves around <strong>2025-10-01</strong>,
+mask/drop missing dates in real-wage or YoY calculations, and annotate
+the gap on charts).</li>
+</ul></li>
+<li><strong>Suppressed &amp; Top-Coded Wages in
+<strong>bls_oews_*.csv</strong>:</strong>
+<ul>
+<li><em>Hint:</em> Check <strong>NA</strong> counts across wage and
+employment columns. Jobs without standard 2,080-hour schedules (e.g.,
+teachers, airline/commercial pilots) have <strong>NA</strong> in hourly
+columns (<strong>h_mean</strong>, <strong>h_median</strong>), ultra-high-paid
+roles (e.g., CEOs, surgeons) hit BLS's top-coding ceiling
+(<strong>NA</strong> in <strong>a_pct90</strong>, and even <strong>a_median</strong>
+for surgeons), and nearly 3,000 MSA rows lack <strong>tot_emp</strong>
+and/or <strong>loc_quotient</strong>. Use annual columns when comparing
+across all occupations, and explicitly handle or annotate
+<strong>NA</strong>s before dumbbells, scatter plots, or regression
+models.</li>
+</ul></li>
+<li><strong>Leading Zeros, Non-County Rows &amp; Territories in
+<strong>bls_qcew_county.csv</strong>:</strong>
+<ul>
+<li><em>Hint:</em> Always force character type when reading
+<strong>area_fips</strong> (and OEWS <strong>area</strong>) with
+<strong>read_csv(..., col_types = cols(area_fips = col_character()))</strong>
+so <strong>"01001"</strong> doesn't become <strong>1001</strong>. Drop
+unknown/unassigned county rows ending in <strong>"999"</strong> (like
+<strong>"06999"</strong>, plus any statewide <strong>"000"</strong> rows if you
+download non-county slices - an end-anchored regex
+<strong>(000|999)$</strong> handles both cleanly), and filter
+<strong>str_sub(area_fips, 1, 2) &lt;= "56"</strong> if mapping only the 50
+states + DC (excluding Puerto Rico <strong>"72"</strong> and Virgin Islands
+<strong>"78"</strong>). Guard against zero/non-positive values before
+computing ratios or log scales. Also check county counts per industry;
+notice that private-sector Healthcare has noticeably fewer reported
+counties than Retail due to county-level disclosure suppression, which
+is worth documenting.</li>
+</ul></li>
+<li><strong>SOC Hierarchy Double-Counting
+(<strong>bls_oews_*.csv</strong>):</strong>
+<ul>
+<li><em>Hint:</em> OEWS files stack <strong>nested summary
+levels</strong> in the same table via the <strong>o_group</strong> column.
+For example, in <strong>bls_oews_national.csv</strong>, the exact same 1.65M
+<strong>Software Developers</strong> are counted <strong>five separate
+times</strong> - as <strong>detailed</strong> (<strong>15-1252</strong>
+<em>Software Developers</em>), inside <strong>broad</strong>
+(<strong>15-1250</strong>), inside <strong>minor</strong>
+(<strong>15-1200</strong>), inside <strong>major</strong> (<strong>15-0000</strong>
+<em>Computer &amp; Mathematical</em>), and inside <strong>total</strong>
+(<strong>00-0000</strong> <em>All Occupations</em>). Summing
+<strong>tot_emp</strong> without filtering <strong>o_group</strong> gives
+<strong>~771M</strong> U.S. workers instead of the real
+<strong>154M</strong> (5× overcounted!), and a "Top 10 Jobs" chart would
+rank <em>"All Occupations"</em> alongside individual careers. Always
+filter to <strong>one</strong> <strong>o_group</strong> level per chart or
+summary - use <strong>filter(o_group == "detailed")</strong> for individual
+jobs or <strong>filter(o_group == "major")</strong> for broad career
+families <em>(note: <strong>bls_oews_msa.csv</strong> has three levels:
+<strong>"total"</strong>, <strong>"major"</strong>, and
+<strong>"detailed"</strong>)</em>.</li>
+</ul></li>
+<li><strong>Small-Area Outlier Noise (<strong>bls_oews_msa.csv</strong>
+&amp; <strong>bls_qcew_county.csv</strong>):</strong>
+<ul>
+<li><em>Hint:</em> Because <strong>loc_quotient</strong> is a share ratio
+(local job share ÷ U.S. job share), a tiny MSA with only ~150–200
+workers in a rare occupation can spike above <strong>150–300</strong> and
+squash the x-axis of a scatter plot; similarly, a small rural county
+with just a few establishments (e.g., one large factory or data center)
+can produce extreme <strong>workers_per_estab</strong> or weekly wage
+outliers that stretch violin/ridgeline plots. Test a minimum employment
+cutoff (e.g., <strong>tot_emp &gt;= 500</strong> or
+<strong>&gt;= 1,000</strong>) for MSA scatter plots and inspect/annotate
+upper-tail outliers in county distributions.</li>
+</ul></li>
+<li><strong>Mixed Time-Series Units
+(<strong>bls_timeseries.csv</strong>):</strong>
+<ul>
+<li><em>Hint:</em> <strong>value</strong> mixes dollars, percentages,
+thousands of workers/openings, and CPI index points. Never plot raw
+values on one shared y-axis - instead, <strong>rescale each series's
+values for the time segment you are displaying</strong> (for example,
+normalize to <strong>Index = 100</strong> at the start of the selected
+window via <strong>100 * value / first_value_in_window</strong> so all lines
+start at <strong>100</strong> and show % change over that segment, or apply
+min-max / z-score scaling), compute YoY % changes, or use faceted small
+multiples (<strong>facet_wrap(~ metric, scales = "free_y")</strong>).</li>
+</ul></li>
+<li><strong>String Cleaning, Dates &amp; Feature Engineering:</strong>
+<ul>
+<li><em>Hint:</em> In <strong>bls_timeseries.csv</strong>, parse
+<strong>date</strong> and use ordered month labels
+(<strong>month(date, label = TRUE)</strong>) so heatmaps stay in calendar
+order (<strong>Jan</strong> → <strong>Dec</strong>) rather than alphabetical
+order (<strong>Apr</strong> → <strong>Sep</strong>). In
+<strong>bls_qcew_county.csv</strong>, the <strong>qtr</strong> column contains
+the letter <strong>"A"</strong> (<strong>Annual average</strong>) rather
+than a number <strong>1</strong>–<strong>4</strong>, so keep it as text rather
+than converting it to a numeric quarter (only optional quarterly QCEW
+downloads use <strong>"1"</strong>–<strong>"4"</strong>). Clean display labels
+(<strong>industry_label</strong> underscores, long hyphenated MSA names like
+<strong>"San Jose-Sunnyvale-Santa Clara, CA"</strong>, or
+<strong>", All Other"</strong> suffixes via <strong>stringr</strong>), and
+engineer derived features from the table below:</li>
+</ul></li>
+</ol>
+<table style="border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px;">
+<thead style="background-color: #f4f6f8; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">
+<tr>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Engineered Feature</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Dataset(s)</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Formula</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">What It Measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>Real_Wage</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>bls_timeseries.csv</strong>
+<em>(pivoted wide)</em></td>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Avg_Hourly_Earnings_Private × (CPI_base / CPI_All_Items)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Inflation-adjusted purchasing power of
+hourly pay in constant dollars of your chosen reference month (where
+<strong>CPI_base</strong> is that reference month's
+<strong>CPI_All_Items</strong> value, e.g., Dec 2025).</td>
+</tr>
+<tr>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>quits_to_layoffs</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>bls_timeseries.csv</strong>
+<em>(pivoted wide)</em></td>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>JOLTS_Quits_k / JOLTS_Layoffs_Discharges_k</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Worker bargaining power / labor tightness
+- values well above <strong>1</strong> mean workers are voluntarily quitting
+faster than they are being laid off.</td>
+</tr>
+<tr>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>workers_per_estab</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>bls_qcew_county.csv</strong></td>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>annual_avg_emplvl / annual_avg_estabs</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Average workplace size (<strong>total
+employees ÷ number of business locations</strong>) in a county and
+industry - e.g., <strong>1,000</strong> workers across <strong>50</strong>
+stores = <strong>20</strong> workers per business.</td>
+</tr>
+<tr>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>spread_ratio</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>bls_oews_national.csv</strong> <em>(or
+MSA)</em></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>a_pct90 / a_pct10</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Career earnings upside - how many times
+more the top 10% earn than the bottom 10% in the same occupation.</td>
+</tr>
+<tr>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>pay_skew</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>bls_oews_national.csv</strong> <em>(or
+MSA)</em></td>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>(a_mean - a_median) / a_median</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Top-heaviness of pay - how far high-end
+earners pull the average (<strong>a_mean</strong>) above the typical worker
+(<strong>a_median</strong>).</td>
+</tr>
+<tr>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>Metro Pay Premium (%)</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>bls_oews_msa.csv</strong> +
+<strong>bls_oews_national.csv</strong> <em>(joined on
+<strong>occ_code</strong>)</em></td>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>100 × (a_median_msa - a_median_nat) / a_median_nat</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Percentage premium (or discount) a metro
+area pays for the same occupation compared to the U.S. national
+median.</td>
+</tr>
+</tbody>
+</table>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Task
+3: "Typical Geographic Unit" vs. "Typical Worker / Business" (Weighted
+vs. Unweighted)</strong></h3>
+<blockquote style="border-left: 4px solid #0969da; background-color: #f6f8fa; margin: 16px 0; padding: 10px 14px;">
+<p><strong>Important - Applies to Any Metric (Not Just Wages!):</strong>
+Comparing a <em>typical place</em> (unweighted) vs. a <em>typical worker
+or business</em> (weighted) works for any county- or metro-level
+average:</p>
+<ul>
+<li><strong>Weekly Wages (<strong>annual_avg_wkly_wage</strong> in QCEW -
+worked example below):</strong> Unweighted county median (<em>typical
+county</em>) vs. employment-weighted average (<em>typical
+worker</em>).</li>
+<li><strong>Workplace Size (<strong>workers_per_estab</strong> in
+QCEW):</strong> Unweighted median across counties vs. weighted average
+across all businesses
+(<strong>sum(annual_avg_emplvl) / sum(annual_avg_estabs)</strong>).</li>
+<li><strong>Metro Occupation Share (<strong>jobs_1000</strong> in OEWS MSA -
+jobs in that occupation per 1,000 local jobs):</strong> Unweighted
+median across metro areas vs. weighted average across all U.S. metro
+workers.</li>
+</ul>
+</blockquote>
+<p><strong>Worked Example (Weekly Wages in
+<strong>bls_qcew_county.csv</strong>):</strong> Each county row gives one
+worker's average weekly paycheck (<strong>annual_avg_wkly_wage</strong>) and
+the county's combined annual payroll
+(<strong>total_annual_wages ≈ 52 × annual_avg_emplvl × annual_avg_wkly_wage</strong>,
+using <strong>52</strong> weeks/year). Consider two counties in the same
+industry:</p>
+<ul>
+<li><strong>County A:</strong> 10 workers earning <strong>$500/week</strong>
+→ <strong>$500 × 52 weeks × 10 workers</strong> →
+<strong>total_annual_wages</strong> = <strong>$260,000</strong></li>
+<li><strong>County B:</strong> 990 workers earning
+<strong>$1,500/week</strong> → <strong>$1,500 × 52 weeks × 990 workers</strong>
+→ <strong>total_annual_wages</strong> = <strong>$77,220,000</strong></li>
+<li><strong>Unweighted county median/mean:</strong> Gives both counties
+equal weight (<strong>1</strong> vote each) →
+<strong>($500 + $1,500) / 2 = $1,000/week</strong> (<em>typical
+county</em>).</li>
+<li><strong>Employment-weighted average:</strong> Divides combined
+payroll by <strong>52 × total employment</strong> (converting back to a
+weekly paycheck) →
+<strong>($260,000 + $77,220,000) / (52 × 1,000) = $1,490/week</strong>
+(<em>typical worker</em>).</li>
+</ul>
+<p><strong>What you need to do:</strong></p>
+<ol type="1">
+<li>Pick a metric that fits your chosen lens (e.g.,
+<strong>annual_avg_wkly_wage</strong> or <strong>workers_per_estab</strong> in
+<strong>bls_qcew_county.csv</strong>, after removing
+<strong>Total_All_Industries</strong> and non-county
+<strong>000</strong>/<strong>999</strong> rows; or <strong>jobs_1000</strong> /
+<strong>a_median</strong> in <strong>bls_oews_msa.csv</strong>). Compute
+<strong>both</strong> the unweighted geographic median and the weighted
+average across your groups, and explain which groups exhibit the largest
+gap and what that reveals about geographic concentration.
+<ul>
+<li><em>Visualization Hint (<strong>ggplot2</strong>):</em> Show the
+geographic distribution alongside the weighted metric - for example, a
+violin/boxplot layered with a <strong>geom_point()</strong> summary marker,
+a dumbbell chart (<strong>geom_segment()</strong>), a grouped bar chart
+(<strong>position = "dodge"</strong>), or a 50-state scatter of
+<strong>unweighted_median</strong> vs. <strong>weighted_avg</strong> against a
+<strong>y = x</strong> (<strong>geom_abline()</strong>) reference line.</li>
+</ul></li>
+<li><strong>Verify against official BLS national totals outside your
+calculations (<strong>US000</strong>):</strong> What is
+<strong><strong>US000</strong></strong>? In QCEW's 5-character
+<strong>area_fips</strong> system (<strong>"06085"</strong> = county,
+<strong>"06000"</strong> = state), <strong><strong>"US000"</strong></strong> is
+BLS's official <strong>entire-United-States national total row</strong>
+(which <strong>fetch_bls_data.R</strong> strips out so counties aren't
+double-counted). Compare your county-summed weighted averages against
+BLS's published national or state totals from any of these official
+sources:
+<ul>
+<li><strong>Raw QCEW CSV summary rows:</strong> The same BLS endpoints
+used by <strong>fetch_bls_data.R</strong> (e.g.,
+<strong>https://data.bls.gov/cew/data/api/2024/a/industry/51.csv</strong>)
+include pre-computed <strong>US000</strong> (<strong>agglvl_code == 14</strong>,
+<strong>own_code == 5</strong> for private sectors;
+<strong>10</strong>/<strong>0</strong> for Total) and statewide
+<strong>"XX000"</strong> (<strong>agglvl_code == 54</strong> or <strong>50</strong>)
+rows.</li>
+<li><strong><a href="https://www.bls.gov/cew/data-viewer.htm">BLS QCEW
+Data Viewer</a>:</strong> Interactive tables for U.S., state, and county
+private-sector figures.</li>
+<li><strong><a href="https://data.bls.gov/maps/cew/us">BLS QCEW State
+&amp; County Map</a>:</strong> Interactive map showing national, state,
+and county figures side by side.</li>
+<li><em>Hint:</em> If your county sum differs slightly from
+<strong>US000</strong>, think about why - small counties with confidential
+values (<strong>disclosure_code == "N"</strong>) are excluded from
+<strong>bls_qcew_county.csv</strong> but <strong>included</strong> in BLS's
+official <strong>US000</strong> national aggregate. Documenting that
+discrepancy is a great data-literacy check!</li>
+</ul></li>
+</ol>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Task
+4: Visualizations (<strong>ggplot2</strong> -
+<strong>6+ Distinct Chart Types</strong>)</strong></h3>
+<p>Your Shiny app must include <strong>at least 6 distinct chart
+types</strong> (with interactive Shiny controls such as dropdowns,
+sliders, or radio buttons), each answering a specific question with
+clear titles, subtitles, axis labels with units, zero overlapping text and, source captions
+(<strong>Source: U.S. Bureau of Labor Statistics</strong>), and
+<strong>written insights</strong> displayed right beside or below each
+visualization.</p>
+<p>You may choose from the following <strong>10 chart prompts &amp; R
+hints</strong> (adapt them to your chosen Task 1 focus area):</p>
+<ol type="1">
+<li><strong>Indexed / Multi-Series Line Chart
+(<strong>bls_timeseries.csv</strong>)</strong>
+<ul>
+<li><em>Question:</em> Are private-sector wages keeping pace with
+inflation across categories (Shelter, Food, Energy)?</li>
+<li><em>Hint:</em> Rescale each series's values for your chosen time
+window (e.g., <strong>100 * value / first_value_in_window</strong> so every
+line starts at <strong>100</strong> at the start of that segment) before
+plotting with <strong>geom_line()</strong>.</li>
+</ul></li>
+<li><strong>Bar / Grouped Bar Chart (<strong>bls_oews_national.csv</strong>
+or <strong>bls_timeseries.csv</strong>)</strong>
+<ul>
+<li><em>Question:</em> Which occupations pay the highest/lowest median
+wages, or how do annual JOLTS Hires, Quits, and Layoffs compare over
+time?</li>
+<li><em>Hint:</em> Use <strong>geom_col()</strong> with
+<strong>reorder()</strong> and <strong>coord_flip()</strong> for long occupation
+titles, or <strong>position = "dodge"</strong> for annual JOLTS turnover
+comparisons.</li>
+</ul></li>
+<li><strong>Violin Plot with Boxplot / Quartile Overlay
+(<strong>bls_qcew_county.csv</strong> or
+<strong>bls_oews_msa.csv</strong>)</strong>
+<ul>
+<li><em>Question:</em> How unequal are county-level weekly wages within
+each industry, or occupational medians across ~390 MSAs?</li>
+<li><em>Hint:</em> Layer <strong>geom_violin()</strong> with an embedded
+<strong>geom_boxplot(width = 0.12)</strong> (and optionally handle extreme
+upper-tail outliers or log scales) to expose bimodal or heavy-tailed
+distributions that averages hide.</li>
+</ul></li>
+<li><strong>Dumbbell / Range Plot
+(<strong>bls_oews_national.csv</strong>)</strong>
+<ul>
+<li><em>Question:</em> Which occupations have the widest gap between
+entry-level (<strong>a_pct10</strong>) and senior-level
+(<strong>a_pct90</strong>) annual pay?</li>
+<li><em>Hint:</em> Combine <strong>geom_segment()</strong> connecting
+<strong>a_pct10</strong> to <strong>a_pct90</strong> with
+<strong>geom_point()</strong> endpoints across 12–18 detailed occupations,
+and handle top-coded <strong>NA</strong>s first.</li>
+</ul></li>
+<li><strong>Scatter / Bubble Plot
+(<strong>bls_oews_msa.csv</strong>)</strong>
+<ul>
+<li><em>Question:</em> Does regional job concentration
+(<strong>loc_quotient</strong>) correlate with higher median pay
+(<strong>a_median</strong>) across metro areas?</li>
+<li><em>Hint:</em> Filter to 1–2 occupations, map bubble size to total
+employment (<strong>tot_emp</strong>, dropping <strong>NA</strong>s first),
+apply an employment floor to avoid tiny-MSA noise, and highlight key
+metro labels cleanly.</li>
+</ul></li>
+<li><strong>Calendar Heatmap (<strong>bls_timeseries.csv</strong>)</strong>
+<ul>
+<li><em>Question:</em> How do seasonality and macroeconomic shocks
+appear across months and years?</li>
+<li><em>Hint:</em> Plot <strong>Year × Month</strong>
+(<strong>month(date, label = TRUE)</strong>) for
+<strong>Unemployment_Rate_Pct</strong> or MoM CPI % change using
+<strong>geom_tile()</strong> and a perceptually uniform palette
+(<strong>scale_fill_viridis_c()</strong>), and note/highlight the missing
+<strong>2025-10</strong> cell.</li>
+</ul></li>
+<li><strong>Ridgeline Plot or Histogram with Density
+(<strong>bls_qcew_county.csv</strong>)</strong>
+<ul>
+<li><em>Question:</em> How do county wage distributions compare across
+sectors or selected states (<strong>CA</strong>, <strong>TX</strong>,
+<strong>NY</strong>, <strong>OH</strong>)?</li>
+<li><em>Hint:</em> Use <strong>ggridges::geom_density_ridges()</strong> or
+raincloud/half-violin layouts (<strong>geom_violin()</strong> +
+<strong>geom_jitter()</strong>) to compare full shapes side by side.</li>
+</ul></li>
+<li><strong>Choropleth Map (<strong>bls_qcew_county.csv</strong>)</strong>
+<ul>
+<li><em>Question:</em> Where are high- and low-wage counties clustered
+geographically for a given industry?</li>
+<li><em>Hint:</em> Install the optional <a
+href="https://cran.r-project.org/package=usmap"><strong>usmap</strong>
+package</a> (<strong>install.packages("usmap")</strong>; see its <a
+href="https://cran.r-project.org/web/packages/usmap/vignettes/usmap2.html">Mapping
+vignette</a>), filter to one <strong>industry_label</strong> (50 states +
+DC), rename <strong>area_fips</strong> to <strong>fips</strong>, and call
+<strong>plot_usmap(regions = "counties", data = df, values = "annual_avg_wkly_wage") + scale_fill_viridis_c()</strong>.</li>
+</ul></li>
+<li><strong>Small Multiples (Faceted Line Chart) or Slopegraph
+(<strong>bls_timeseries.csv</strong>)</strong>
+<ul>
+<li><em>Question:</em> How did JOLTS Openings, Hires, Quits, and Layoffs
+evolve around 2020–2025, or how much did CPI categories shift between
+two benchmark years?</li>
+<li><em>Hint:</em> For faceted small multiples across mixed-scale
+series, use <strong>facet_wrap(~ metric, scales = "free_y")</strong>; for
+slopegraphs, aggregate to annual means for two years (e.g.,
+<strong>2019</strong> vs. <strong>2024</strong>).</li>
+</ul></li>
+<li><strong>Strip / Beeswarm Plot or Stacked Bar / Treemap
+(<strong>bls_oews_national.csv</strong>)</strong>
+<ul>
+<li><em>Question:</em> How do total employment (<strong>tot_emp</strong>)
+and median pay (<strong>a_median</strong>) distribute across major
+occupation groups or detailed 2-digit SOC families?</li>
+<li><em>Hint:</em> A jittered strip plot (<strong>geom_jitter()</strong>,
+built into <strong>ggplot2</strong>) sized by <strong>tot_emp</strong> across
+2-digit SOC families shows both workforce size and pay spread at once
+(optional add-on packages if you want beeswarms or treemaps:
+<strong>install.packages("ggbeeswarm")</strong> for <a
+href="https://cran.r-project.org/package=ggbeeswarm"><strong>ggbeeswarm</strong></a>,
+or <strong>install.packages("treemapify")</strong> for <a
+href="https://cran.r-project.org/package=treemapify"><strong>treemapify</strong></a>).</li>
+</ul></li>
+</ol>
+<h4 style="margin-top: 18px; font-size: 15.5px; font-weight: 700;"><strong><em>(Optional)</em>
+Extra NAICS Sectors You Can Uncomment in
+<strong>fetch_bls_data.R</strong></strong></h4>
+<p>Beyond the 4 starter sectors in <strong>qcew_industries</strong>,
+<strong>fetch_bls_data.R</strong> includes commented-out 2-digit NAICS
+sectors ready to uncomment (note that BLS uses underscores for ranges
+like <strong>48_49</strong>):</p>
+<table style="border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px;">
+<thead style="background-color: #f4f6f8; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">
+<tr>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">NAICS Code</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Industry</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Analytical &amp; Visual Hook</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>31_33</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Manufacturing</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Broadly distributed industrial employment;
+pairs well with Construction (<strong>23</strong>) and Retail
+(<strong>44_45</strong>).</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>72</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Accommodation &amp; Food Services</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Low median wages with resort/urban
+outliers - strong contrast against Tech (<strong>51</strong>).</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>52</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Finance &amp; Insurance</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Even sharper hub concentration than Tech
+(NYC, Charlotte, Chicago) - extreme upper-tail violin and
+weighted-vs-unweighted gap.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>54</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Professional, Scientific &amp; Technical
+Services</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Pairs with <strong>51</strong> (Tech) and
+<strong>52</strong> (Finance) for a <strong>"Knowledge Economy
+Trio."</strong></td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>21</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Mining, Quarrying &amp; Oil/Gas
+Extraction</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Flips the urban-vs-rural pattern: peak
+wages appear in <em>rural</em> energy counties (West Texas, North
+Dakota, Wyoming).</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>23</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Construction</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Broadly present across nearly all
+counties; pairs naturally with <strong>31_33</strong> (Manufacturing).</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>48_49</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Transportation &amp; Warehousing</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Highlights regional logistics/fulfillment
+hubs vs. <strong>44_45</strong> (Retail Trade).</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>61</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Educational Services (Private)</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Contrasts college-town/institutional
+counties against <strong>62</strong> (Healthcare).</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>71</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Arts, Entertainment &amp; Recreation</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Exposes tourism/resort outlier counties on
+violin + strip plots.</td>
+</tr>
+</tbody>
+</table>
+<p><em>Suggested 4-Sector Bundles:</em> White-Collar Hubs
+(<strong>51</strong>, <strong>52</strong>, <strong>54</strong>, <strong>62</strong>) ·
+Goods, Logistics &amp; Retail (<strong>23</strong>, <strong>31_33</strong>,
+<strong>48_49</strong>, <strong>44_45</strong>) · Urban vs. Rural Wealth Engines
+(<strong>51</strong>, <strong>52</strong>, <strong>21</strong>, <strong>31_33</strong>)
+· Experience &amp; Care Economy (<strong>61</strong>, <strong>62</strong>,
+<strong>71</strong>, <strong>72</strong>).</p>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Task
+5: Statistical Hypothesis Testing &amp; Linear Regression Modeling
+(<strong>lm()</strong>)</strong></h3>
+<h4 style="margin-top: 18px; font-size: 15.5px; font-weight: 700;"><strong>Part
+A: Required Statistical Hypothesis Test (At Least 1 Test)</strong></h4>
+<p>Move beyond visual inspection by formally testing at least
+<strong>one</strong> research question using a statistical hypothesis
+test from Module 18 (<em>Hypothesis Testing</em>):</p>
+<table style="border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px;">
+<thead style="background-color: #f4f6f8; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">
+<tr>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Test Type</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">R Function</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Example BLS Research Questions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Two-Sample
+<em>t</em>-Test</strong> <em>(1 continuous vs. 2 groups)</em></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>t.test(group1, group2)</strong>
+<em>(optional non-parametric check:
+<strong>wilcox.test()</strong>)</em></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Did mean <strong>Real_Wage</strong> change
+significantly between <strong>2015–2019</strong> and <strong>2021–2025</strong>
+(<strong>bls_timeseries.csv</strong>), or do coastal vs. inland counties
+differ in Tech weekly wages (<strong>bls_qcew_county.csv</strong>)?</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>One-Way ANOVA</strong> <em>(1
+continuous vs. 3+ groups)</em></td>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>aov(numeric ~ category, data = df)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Do mean county weekly wages (or
+<strong>log(annual_avg_wkly_wage)</strong>) differ significantly across all
+selected private industries (<strong>bls_qcew_county.csv</strong>)?</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Chi-Squared Test</strong> <em>(2
+categorical variables)</em></td>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>chisq.test(table(var1, var2))</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Is paying above the industry median
+(<strong>high_wage</strong>) independent of U.S. region or coastal status
+(<strong>bls_qcew_county.csv</strong>)?</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Correlation Test</strong> <em>(2
+continuous variables)</em></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>cor.test(x, y)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Is regional job concentration
+(<strong>loc_quotient</strong>) significantly correlated with metro median
+pay (<strong>a_median</strong>) for a given occupation
+(<strong>bls_oews_msa.csv</strong>, with
+<strong>tot_emp &gt;= 500</strong>)?</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What Must Be Displayed in <strong>app.R</strong> for Your
+Hypothesis Test:</strong></p>
+<ul>
+<li>Clear <strong>Null Hypothesis (<em>H</em><sub>0</sub>)</strong> and
+<strong>Alternative Hypothesis (<em>H</em><sub>1</sub>)</strong> stated
+in plain language (what "no difference" means for your question)</li>
+<li>Test name, variables/groups compared, and sample size</li>
+<li><strong>p-value</strong> where applicable and explicit
+<strong>decision at α = 0.05</strong> (<em>Reject
+<em>H</em><sub>0</sub></em> vs. <em>Fail to reject
+<em>H</em><sub>0</sub></em>) <strong>plus a plain-English
+conclusion</strong> that explains the real-world takeaway (e.g.,
+<em>"After adjusting for inflation into Dec 2025 dollars, average hourly
+pay was $1.39/hr higher in 2021–2025 than in 2015–2019, a gap far too
+large to be explained by random chance
+(<strong>p &lt; 0.001</strong>)."</em>)</li>
+</ul>
+<h4 style="margin-top: 18px; font-size: 15.5px; font-weight: 700;"><strong>Part
+B: Required Linear Regression Modeling (<strong>lm()</strong>) &amp; Live
+Prediction Tab</strong></h4>
+<p>Choose a dataset and research question where a <strong>linear
+regression model (<strong>lm()</strong>)</strong> is well-suited, build the
+model cleanly inside <strong>app.R</strong>, display its statistical
+evaluation and diagnostics, and provide an interactive prediction
+interface for users.</p>
+<h5 style="margin-top: 16px; font-size: 14.5px; font-weight: 700;"><strong>1.
+Example Dataset &amp; Target Ideas Where <strong>lm()</strong> Applies
+Well</strong></h5>
+<p><em>(These are <strong>examples</strong>; you do <strong>not</strong>
+have to predict salary! Pick whichever target fits your chosen lens.
+Plain linear <strong>lm()</strong> models are completely fine;
+log-transforms and Prediction Intervals are optional
+enhancements.)</em></p>
+<ul>
+<li><strong><strong>bls_timeseries.csv</strong> - Non-Salary:</strong> Model
+<strong>Unemployment_Rate_Pct</strong> as a function of
+<strong>JOLTS_Job_Openings_k</strong> (and pre- vs. post-2020 era), or model
+<strong>JOLTS_Quits_k</strong> from <strong>JOLTS_Job_Openings_k</strong> and
+<strong>Unemployment_Rate_Pct</strong> (dropping the missing
+<strong>2025-10-01</strong> month).</li>
+<li><strong><strong>bls_timeseries.csv</strong> - Non-Salary:</strong> Model
+<strong>CPI_All_Items</strong> YoY % change from <strong>CPI_Shelter</strong>,
+<strong>CPI_Food</strong>, and <strong>CPI_Energy</strong> YoY % changes.</li>
+<li><strong><strong>bls_qcew_county.csv</strong>:</strong> Model
+<strong>annual_avg_emplvl</strong> (or <strong>log(annual_avg_emplvl)</strong>)
+from <strong>annual_avg_estabs</strong> and <strong>industry_label</strong> to
+quantify how business count scales into local jobs across sectors.</li>
+<li><strong><strong>bls_timeseries.csv</strong>:</strong> Model
+<strong>wage_yoy_pct</strong> against <strong>Unemployment_Rate_Pct</strong> or
+<strong>quits_to_layoffs</strong> across post-2015 eras using Year-over-Year
+% changes rather than raw trending levels.</li>
+<li><strong><strong>bls_qcew_county.csv</strong>:</strong> Model
+<strong>annual_avg_wkly_wage</strong> (or
+<strong>log(annual_avg_wkly_wage)</strong>) from
+<strong>annual_avg_estabs</strong> / <strong>workers_per_estab</strong> and
+<strong>industry_label</strong> (after removing
+<strong>Total_All_Industries</strong>, <strong>000</strong>/<strong>999</strong>
+non-county rows, territories <strong>&gt; "56"</strong>, and non-positive
+values).</li>
+<li><strong>Metro Concentration vs. Pay
+(<strong>bls_oews_msa.csv</strong>):</strong> Filter to one
+<strong>detailed</strong> occupation with an employment floor (e.g.,
+<strong>tot_emp &gt;= 500</strong>) and model <strong>a_median</strong> from
+<strong>loc_quotient</strong> and <strong>tot_emp</strong> (or
+<strong>log(tot_emp)</strong>).</li>
+</ul>
+<h5 style="margin-top: 16px; font-size: 14.5px; font-weight: 700;"><strong>2.
+How to Build <strong>lm()</strong> Inside <strong>app.R</strong> <em>(Last
+Section - After EDA &amp; Hypothesis Testing)</em></strong></h5>
+<p>Every <strong>app.R</strong> file has <strong>three sections from top to
+bottom</strong>: (1) <strong>Data loading, cleaning &amp; hypothesis
+testing at the top of <strong>app.R</strong></strong> (above <strong>ui</strong>
+and <strong>server</strong>), (2)
+<strong><strong>ui &lt;- dashboardPage(...)</strong></strong>, and (3)
+<strong><strong>server &lt;- function(input, output, session) { ... }</strong></strong>,
+where you build your <strong>EDA charts first</strong> and place
+<strong>linear regression model building (<strong>lm()</strong>)
+LAST</strong> (after EDA and hypothesis testing, outside any
+<strong>reactive()</strong> so <strong>lm()</strong> fits once per session
+rather than refitting every time a slider moves):</p>
+<pre style="border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.45; color: #1f2328;"># ===== TOP OF app.R (Data Cleaning &amp; Hypothesis Testing) =====
+qcew_clean &lt;- read_csv(&quot;data/bls_qcew_county.csv&quot;, ...) |&gt; filter(...)
+my_test    &lt;- aov(annual_avg_wkly_wage ~ industry_clean, data = qcew_clean)
+
+# ===== MIDDLE OF app.R (UI Layout) =====
+ui &lt;- dashboardPage(...)
+
+# ===== BOTTOM OF app.R (Server: EDA Charts First -&gt; Model Building LAST) =====
+server &lt;- function(input, output, session) {
+  # 1. Tab 1 (Data Audit) &amp; Tab 2 (EDA / 6+ ggplot2 Charts) outputs go here first...
+  # 2. Tab 3A (Statistical Hypothesis Test) output goes here...
+
+  # 3. Tab 3B (LAST): Fit lm() ONCE per session (outside reactive()), then predict() reactively
+  wage_lm &lt;- lm(annual_avg_wkly_wage ~ annual_avg_estabs + workers_per_estab + industry_clean,
+                data = qcew_clean)
+
+  pred_ci &lt;- reactive({
+    user_row &lt;- tibble(
+      annual_avg_estabs = input$pred_estabs,
+      workers_per_estab = input$pred_wpe,
+      industry_clean    = input$pred_industry
+    )
+    predict(wage_lm, newdata = user_row, interval = &quot;confidence&quot;)
+    # If you modeled log(wage), back-transform with exp(...)
+  })
+}</pre>
+<p><em>(Why keep <strong>wage_lm &lt;- lm(...)</strong> outside
+<strong>reactive()</strong> in the final modeling section? Because code
+directly inside <strong>server()</strong> fits <strong>once</strong> when a
+session starts, whereas code inside <strong>reactive()</strong> would refit
+the whole model every time a user drags a slider. Always exclude
+summary/suppressed rows and <strong>NA</strong>s before fitting, and avoid
+target leakage.)</em></p>
+<h5 style="margin-top: 16px; font-size: 14.5px; font-weight: 700;"><strong>3.
+What Must Be Displayed on Your Tab 3
+(<strong>Test, lm() &amp; Predictor</strong>)</strong></h5>
+<p>Your Shiny app's modeling tab should display <strong>all
+five</strong> of the following elements:</p>
+<ol type="1">
+<li><strong>Model Specification &amp; Rationale:</strong> A brief
+written card explaining your target variable, predictors, why
+<strong>lm()</strong> is appropriate for this subset, and the fitted
+regression equation.</li>
+<li><strong>Goodness-of-Fit KPIs:</strong> Display <strong>Sample Size
+(<em>N</em>)</strong>, <strong><em>R</em><sup>2</sup> / Adjusted
+<em>R</em><sup>2</sup></strong>, and <strong><em>F</em>-statistic /
+p-value</strong> (and optionally Residual Standard Error) in
+<strong>valueBox()</strong> cards or a clean summary table.</li>
+<li><strong>Coefficient Table:</strong> Display Term, Estimate, Std.
+Error, t-statistic, p-value, and a plain-language practical
+interpretation of what each slope means.</li>
+<li><strong>Trend &amp; Diagnostic Plots + Limitations:</strong>
+<ul>
+<li><strong>Linear Trend Plot:</strong> Scatter plot of actual
+observations overlaid with <strong>geom_smooth(method = "lm")</strong>.</li>
+<li><strong>Residuals vs. Fitted Plot:</strong> Residuals plotted
+against fitted values with a zero reference line
+(<strong>geom_hline(yintercept = 0)</strong>) and brief written notes on
+linearity, spread, outliers, and model limitations.</li>
+</ul></li>
+<li><strong>Interactive Prediction Controls &amp; Live Output:</strong>
+<ul>
+<li>Input widgets (<strong>selectInput()</strong>,
+<strong>numericInput()</strong>, <strong>sliderInput()</strong>) for every
+predictor in your <strong>lm()</strong> formula.</li>
+<li>Live outputs showing the <strong>predicted outcome</strong> (e.g.,
+predicted wage, unemployment rate, CPI YoY %, or county
+employment).</li>
+</ul></li>
+</ol>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Task
+6: Build Your 3-Tab Shiny App Using <strong>app.R</strong> <em>(Cloud
+Deployment Optional)</em></strong></h3>
+<p>Start from the provided 3-tab starter template
+<strong><strong>app.R</strong></strong> - all responsive layout CSS
+(side-by-side KPI cards, smooth right-pane scrolling, mobile/narrow
+overlay sidebar, and auto-resizing plots) is <strong>already written for
+you</strong>, with <strong># TODO (STEP 1..6)</strong> comments showing the
+exact places to put your R code. <em>(You are welcome to customize the
+styling or design a different layout if you like, but it is not
+required.)</em></p>
+<h4 style="margin-top: 18px; font-size: 15.5px; font-weight: 700;"><strong>1. Project Folder
+Layout</strong></h4>
+<p>Keep your project folder flat and clean (keep the app file named
+<strong><strong>app.R</strong></strong> so RStudio's green <strong>Run
+App</strong> button and <strong>shiny::runApp()</strong> detect it
+automatically):</p>
+<pre style="border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.45; color: #1f2328;">your-bls-shiny-project/
+├── fetch_bls_data.R   # Deliverable 1: downloads raw BLS CSVs into data/
+├── app.R              # Deliverable 2: your 3-tab Shiny Data Story (built from starter app.R)
+└── data/              # Downloaded BLS CSVs loaded via relative paths (read_csv(&quot;data/...&quot;))
+    ├── bls_timeseries.csv
+    ├── bls_qcew_county.csv
+    ├── bls_oews_msa.csv
+    └── bls_oews_national.csv</pre>
+<blockquote style="border-left: 4px solid #0969da; background-color: #f6f8fa; margin: 16px 0; padding: 10px 14px;">
+<p><strong>Important:</strong> Always load CSVs with relative paths
+(<strong>read_csv("data/...")</strong>). Never put
+<strong>install.packages()</strong> or live BLS API calls inside
+<strong>app.R</strong>.</p>
+</blockquote>
+<h4 style="margin-top: 18px; font-size: 15.5px; font-weight: 700;"><strong>2. The 3-Tab Layout
+Inside <strong>app.R</strong></strong></h4>
+<ul>
+<li><strong>Tab 1 - Overview &amp; Data Audit:</strong> Project focus
+lens, 3–5 research questions, 3 side-by-side KPI cards, data-audit
+summary table (<strong>2025-10-01</strong> gaps / OEWS suppression / QCEW
+FIPS filtering), and engineered-features table.</li>
+<li><strong>Tab 2 - Interactive Data Story &amp; Charts:</strong>
+Sidebar filters (<strong>conditionalPanel</strong>), Task 3
+Weighted-vs-Unweighted KPI cards &amp; summary table (with BLS
+<strong>US000</strong> verification note), and <strong>6+ distinct
+<strong>ggplot2</strong> chart types</strong> with plain-English insights
+directly beneath each chart.</li>
+<li><strong>Tab 3 - Test, <strong>lm()</strong> &amp; Predictor:</strong>
+Task 5A formal hypothesis test table + plain-English conclusion, plus
+Task 5B <strong>lm()</strong> diagnostics and live prediction
+interface.</li>
+</ul>
+<h4 style="margin-top: 18px; font-size: 15.5px; font-weight: 700;"><strong>3. Test Locally
+(RStudio or R Console)</strong></h4>
+<p><em>(Make sure <strong>R</strong> (<strong>&gt;= 4.1.0</strong>) and the
+required packages from the Setup section are installed on your computer
+first.)</em></p>
+<p>Launch your app from your project folder (the folder containing
+<strong>app.R</strong> and <strong>data/</strong>) using either of these
+options:</p>
+<ul>
+<li><strong>Option A - RStudio (easiest, 1-click):</strong> Open
+<strong>app.R</strong> in RStudio and click the green <strong>Run
+App</strong> button at the top-right of the script editor pane.</li>
+<li><strong>Option B - R Console (the <strong>&gt;</strong> prompt - NOT
+bash/Terminal):</strong>
+<ul>
+<li><em>Inside RStudio:</em> Click the <strong>Console</strong> tab
+(bottom-left pane showing the <strong>&gt;</strong> prompt, <em>not</em> the
+Terminal tab), set your working directory (<em>Session → Set Working
+Directory → To Source File Location</em>), and run:
+<pre style="border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.45; color: #1f2328;">shiny::runApp()</pre></li>
+<li><em>From a system Terminal (macOS / Linux / Windows):</em> First
+<strong>cd</strong> into your project folder, type <strong>R</strong> and press
+Enter to open the interactive <strong>R Console</strong>
+(<strong>&gt;</strong>), then run <strong>shiny::runApp()</strong> at the
+<strong>&gt;</strong> prompt (type <strong>q()</strong> to exit R when done):
+<pre style="border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.45; color: #1f2328;">cd path/to/your-bls-shiny-project
+R</pre>
+Then at the <strong>&gt;</strong> R Console prompt:
+<pre style="border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.45; color: #1f2328;">shiny::runApp()</pre></li>
+</ul></li>
+</ul>
+<h4 style="margin-top: 18px; font-size: 15.5px; font-weight: 700;"><strong>4.
+Extra Credit <em>(Optional)</em> Deploying to Posit Connect Cloud -
+<strong>0.5 pt</strong></strong></h4>
+<p>Deploying online is <strong>totally optional</strong> (receives
+<strong>0.5 pt extra credit</strong>), and provides a live portfolio URL
+to share. Follow these steps (modeled on the course <a
+href="https://github.com/jravi123/ebooks/tree/main/r-eda/shiny-project-er-injuries">ER
+Injuries Repo</a> · <a
+href="https://connect.posit.cloud/jravi123/content/01a204fc-7f04-0149-2390-5e7ab630b838">Live
+Demo</a>):</p>
+<ol type="1">
+<li><strong>Use a supported R version (<strong>4.4.x</strong> or
+<strong>4.5.x</strong>):</strong> Posit Connect Cloud supports <strong>R
+<strong>4.0.0–4.6.0</strong></strong> (and <strong>|&gt;</strong> requires
+<strong>R &gt;= 4.1.0</strong>).</li>
+<li><strong>Generate <strong>renv.lock</strong> right next to
+<strong>app.R</strong>:</strong> Copy <strong>setup.R</strong> from
+<strong>shiny-project-er-injuries/</strong> into your project folder and run
+<strong>source("setup.R")</strong> (or copy the template's
+<strong>renv.lock</strong> directly if you only use <strong>shiny</strong>,
+<strong>shinydashboard</strong>, <strong>tidyverse</strong>,
+<strong>scales</strong>, and <strong>broom</strong>).</li>
+<li><strong>Create a GitHub account &amp; push to a public GitHub
+repository:</strong>
+<ul>
+<li>Sign up for a free account at <a
+href="https://github.com"><span>https://github.com</span></a> (if you
+don't already have one), click <strong><strong>+</strong> → New
+repository</strong>, name it (e.g., <strong>bls-shiny-project</strong>),
+select <strong>Public</strong>, leave <strong>Add a README file</strong>
+unchecked, and click <strong>Create repository</strong>.</li>
+<li>In your Terminal (from inside your local project folder containing
+<strong>app.R</strong>, <strong>fetch_bls_data.R</strong>, <strong>data/</strong>,
+and <strong>renv.lock</strong>), connect the remote and push your files:
+<pre style="border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.45; color: #1f2328;">cd path/to/your-bls-shiny-project
+
+# Initialize a local Git repository and set the default branch to main
+git init
+git branch -M main
+
+# Connect your local folder to your new GitHub repository
+git remote add origin https://github.com/YOUR_USERNAME/bls-shiny-project.git
+
+# Stage all files, commit, and push to GitHub
+git add -A
+git commit -m &quot;Initial commit: BLS Shiny final project&quot;
+git push -u origin main</pre></li>
+<li><em>(Whenever you make updates later, run <strong>git add -A</strong>,
+<strong>git commit -m "Describe your update"</strong>, and
+<strong>git push</strong>.)</em></li>
+</ul></li>
+<li><strong>Publish:</strong> Sign in at <a
+href="https://connect.posit.cloud/">Posit Connect Cloud</a> (free
+account) → <strong>Publish</strong> → authorize the GitHub App → select
+<strong>Shiny</strong>, pick your repo/branch, set <strong>Primary
+file</strong> to <strong>app.R</strong>, and click
+<strong>Publish</strong>.</li>
+</ol>
+<blockquote style="border-left: 4px solid #0969da; background-color: #f6f8fa; margin: 16px 0; padding: 10px 14px;">
+<p><strong>Note on Public Repositories &amp; Originality:</strong>
+Because Posit Connect Cloud's free tier requires a
+<strong>public</strong> GitHub repository, another student or group
+could view your repo. If two submissions are identical or appear copied,
+<strong>we will inspect the Git commit and push history to see who
+pushed the work to GitHub first, and only the original author/team will
+receive credit.</strong> Commit and push your progress regularly as you
+build so your Git history clearly reflects your own work.</p>
+</blockquote>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h2 style="margin-top: 28px; font-size: 21px; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 6px;"><strong>R
+Wrangling Tips: Where to Apply Course Skills</strong></h2>
+<p>Not sure where to apply the <strong>tidyverse</strong> tools covered
+throughout the course? Here are concrete places where
+<strong>regex/strings, pivoting, dates, and joins</strong> solve real
+problems in these BLS datasets:</p>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>1. Strings &amp;
+Regular Expressions (<strong>stringr</strong>)</strong></h3>
+<ul>
+<li><strong>Drop non-county QCEW rows with an end-anchored
+regex:</strong>
+<strong>filter(!str_detect(area_fips, "(000|999)$"))</strong> cleanly
+removes unassigned/unknown-county rows (<strong>"06999"</strong>) and any
+statewide (<strong>"06000"</strong>) aggregates without accidentally
+matching real counties that contain <strong>"000"</strong> elsewhere.</li>
+<li><strong>Slice FIPS &amp; SOC hierarchy prefixes:</strong> Use
+<strong>str_sub(area_fips, 1, 2)</strong> to extract the 2-digit State FIPS
+code (<strong>"06"</strong> = CA, <strong>"36"</strong> = NY) and
+<strong>str_sub(occ_code, 1, 2)</strong> to group detailed OEWS jobs into
+major families (<strong>"15"</strong> = Tech/Math, <strong>"29"</strong> =
+Healthcare).</li>
+<li><strong>Shorten long metro and occupation labels for clean
+charts:</strong>
+<ul>
+<li>Remove underscores with an empty string/space</li>
+<li>Condense hyphenated metro names
+(<strong>"San Jose-Sunnyvale-Santa Clara, CA"</strong> →
+<strong>"San Jose, CA"</strong>)</li>
+<li>Truncate long labels before plotting</li>
+</ul></li>
+<li><strong>Keyword filtering:</strong> Filter targeted career subsets
+(<strong>"engineer|developer|analyst|scientist"</strong>) or inspect
+missing-value notes.</li>
+</ul>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>2.
+Reshaping &amp; Pivoting (<strong>tidyr::pivot_wider()</strong> &amp;
+<strong>pivot_longer()</strong>)</strong></h3>
+<ul>
+<li><strong>Long → Wide on <strong>bls_timeseries.csv</strong>
+(<strong>pivot_wider()</strong>):</strong> The raw time series is stacked in
+long format (<strong>date</strong>, <strong>metric</strong>,
+<strong>value</strong>). Pivot wide
+(<strong>pivot_wider(names_from = metric, values_from = value)</strong>) so
+each series is its own column - essential for computing cross-series
+formulas like <strong>Real_Wage</strong>
+(<strong>Avg_Hourly_Earnings_Private * (CPI_base / CPI_All_Items)</strong>),
+<strong>quits_to_layoffs</strong>, etc.</li>
+<li><strong>Long → Wide on <strong>bls_qcew_county.csv</strong>
+(<strong>pivot_wider()</strong>):</strong> Pivot county wages wide by
+<strong>industry_label</strong>
+(<strong>pivot_wider(id_cols = area_fips, names_from = industry_label, values_from = annual_avg_wkly_wage)</strong>)
+to compare two industries <em>within the exact same county</em> (e.g.,
+computing each county's Tech-minus-Retail wage gap or plotting a
+county-level scatter of Tech vs. Manufacturing pay).</li>
+<li><strong>Wide → Long for <strong>ggplot2</strong> facets &amp; grouped
+bars (<strong>pivot_longer()</strong>):</strong> After engineering
+<strong>Real_Wage</strong> and <strong>quits_to_layoffs</strong> on your wide
+time-series table, pivot the columns you want to visualize back into
+long format
+(<strong>pivot_longer(-date, names_to = "metric", values_to = "value")</strong>)
+to drive <strong>facet_wrap(~ metric, scales = "free_y")</strong> or grouped
+annual JOLTS bar charts. You can also pivot <strong>a_pct10</strong>,
+<strong>a_median</strong>, and <strong>a_pct90</strong> long to compare wage
+percentiles across groups.</li>
+</ul>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>3.
+Dates &amp; Time-Series Windows (<strong>lubridate</strong> &amp;
+<strong>dplyr::lag()</strong>)</strong></h3>
+<ul>
+<li><strong>Keep calendar months in Jan–Dec order on heatmaps:</strong>
+Plain text month names (e.g., <strong>format(date, "%b")</strong>) sort
+alphabetically (<strong>Apr, Aug, Dec, ...</strong>) on a
+<strong>ggplot2</strong> axis. Using <strong>year(date)</strong> and
+<strong>month(date, label = TRUE, abbr = TRUE)</strong> returns an
+<strong>ordered factor</strong>
+(<strong>Jan &lt; Feb &lt; ... &lt; Dec</strong>) so Year × Month calendar
+heatmaps stay in true chronological order.</li>
+<li><strong>Compute Year-over-Year (YoY) % changes with
+<strong>lag(value, 12)</strong>:</strong> Because
+<strong>dplyr::lag(x, 12)</strong> simply looks <strong>12 rows above the
+current row</strong> (it does <em>not</em> inspect calendar dates on its
+own), follow three rules:
+<ol type="1">
+<li><strong>Always <strong>arrange(date)</strong> first</strong> so rows are
+in ascending monthly order (otherwise looking 12 rows back compares
+against the wrong year).</li>
+<li><strong>Do <em>not</em> drop the <strong>2025-10-01</strong>
+<strong>NA</strong> row before calling <strong>lag()</strong>:</strong> If you
+<strong>filter(!is.na(value))</strong> first, November and December 2025
+shift up by one row and <strong>lag(value, 12)</strong> silently compares
+<strong>Nov 2025 against Dec 2024</strong> instead of Nov 2024. Keep the
+<strong>2025-10-01</strong> row as <strong>NA</strong> so every month stays
+aligned 12 rows apart, compute
+<strong>100 * (value / lag(value, 12) - 1)</strong>, and only filter
+<strong>NA</strong>s afterward if needed.</li>
+<li><strong>If your table is still in long format,
+<strong>group_by(metric)</strong> first</strong>
+(<strong>group_by(metric) |&gt; arrange(date, .by_group = TRUE) |&gt; mutate(...)</strong>),
+or run <strong>lag()</strong> after <strong>pivot_wider()</strong>, so the first
+12 rows of one metric never accidentally lag into the last rows of a
+different metric.</li>
+</ol></li>
+</ul>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>4. Relational Joins
+(<strong>dplyr::left_join()</strong>)</strong></h3>
+<ul>
+<li><strong>Join OEWS Metro + National
+(<strong>by = "occ_code"</strong>):</strong> Filter both
+<strong>bls_oews_msa.csv</strong> and <strong>bls_oews_national.csv</strong> to
+<strong>o_group == "detailed"</strong>, then <strong>left_join()</strong> on
+<strong>occ_code</strong> to compute
+<strong><strong>Metro Pay Premium (%)</strong></strong>
+(<strong>100 * (a_median_msa - a_median_nat) / a_median_nat</strong>).</li>
+<li><strong>Attach State Abbreviations &amp; U.S. Regions to QCEW
+(<strong>state_lookup</strong> provided in starter
+<strong>app.R</strong>):</strong> Starter <strong>app.R</strong> already
+includes the 51-row <strong><strong>state_lookup</strong></strong> tibble
+below (mapping every 2-digit <strong>state_fips</strong> to
+<strong>state_abbr</strong> and official U.S. Census <strong>region</strong>:
+<strong>Northeast</strong>, <strong>Midwest</strong>, <strong>South</strong>,
+<strong>West</strong>). Extract
+<strong>state_fips = str_sub(area_fips, 1, 2)</strong> and call
+<strong>left_join(state_lookup, by = "state_fips")</strong> to enable
+readable state filters in Shiny, multi-state density plots, and regional
+<strong>chisq.test()</strong> / <strong>aov()</strong> comparisons:</li>
+</ul>
+<pre style="border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.45; color: #1f2328;">state_lookup &lt;- tibble(
+  state_fips = c(
+    &quot;01&quot;,&quot;02&quot;,&quot;04&quot;,&quot;05&quot;,&quot;06&quot;,&quot;08&quot;,&quot;09&quot;,&quot;10&quot;,&quot;11&quot;,&quot;12&quot;,&quot;13&quot;,&quot;15&quot;,&quot;16&quot;,&quot;17&quot;,&quot;18&quot;,
+    &quot;19&quot;,&quot;20&quot;,&quot;21&quot;,&quot;22&quot;,&quot;23&quot;,&quot;24&quot;,&quot;25&quot;,&quot;26&quot;,&quot;27&quot;,&quot;28&quot;,&quot;29&quot;,&quot;30&quot;,&quot;31&quot;,&quot;32&quot;,&quot;33&quot;,
+    &quot;34&quot;,&quot;35&quot;,&quot;36&quot;,&quot;37&quot;,&quot;38&quot;,&quot;39&quot;,&quot;40&quot;,&quot;41&quot;,&quot;42&quot;,&quot;44&quot;,&quot;45&quot;,&quot;46&quot;,&quot;47&quot;,&quot;48&quot;,&quot;49&quot;,
+    &quot;50&quot;,&quot;51&quot;,&quot;53&quot;,&quot;54&quot;,&quot;55&quot;,&quot;56&quot;
+  ),
+  state_abbr = c(
+    &quot;AL&quot;,&quot;AK&quot;,&quot;AZ&quot;,&quot;AR&quot;,&quot;CA&quot;,&quot;CO&quot;,&quot;CT&quot;,&quot;DE&quot;,&quot;DC&quot;,&quot;FL&quot;,&quot;GA&quot;,&quot;HI&quot;,&quot;ID&quot;,&quot;IL&quot;,&quot;IN&quot;,
+    &quot;IA&quot;,&quot;KS&quot;,&quot;KY&quot;,&quot;LA&quot;,&quot;ME&quot;,&quot;MD&quot;,&quot;MA&quot;,&quot;MI&quot;,&quot;MN&quot;,&quot;MS&quot;,&quot;MO&quot;,&quot;MT&quot;,&quot;NE&quot;,&quot;NV&quot;,&quot;NH&quot;,
+    &quot;NJ&quot;,&quot;NM&quot;,&quot;NY&quot;,&quot;NC&quot;,&quot;ND&quot;,&quot;OH&quot;,&quot;OK&quot;,&quot;OR&quot;,&quot;PA&quot;,&quot;RI&quot;,&quot;SC&quot;,&quot;SD&quot;,&quot;TN&quot;,&quot;TX&quot;,&quot;UT&quot;,
+    &quot;VT&quot;,&quot;VA&quot;,&quot;WA&quot;,&quot;WV&quot;,&quot;WI&quot;,&quot;WY&quot;
+  ),
+  region = c(
+    &quot;South&quot;,&quot;West&quot;,&quot;West&quot;,&quot;South&quot;,&quot;West&quot;,&quot;West&quot;,&quot;Northeast&quot;,&quot;South&quot;,&quot;South&quot;,&quot;South&quot;,&quot;South&quot;,&quot;West&quot;,&quot;West&quot;,&quot;Midwest&quot;,&quot;Midwest&quot;,
+    &quot;Midwest&quot;,&quot;Midwest&quot;,&quot;South&quot;,&quot;South&quot;,&quot;Northeast&quot;,&quot;South&quot;,&quot;Northeast&quot;,&quot;Midwest&quot;,&quot;Midwest&quot;,&quot;South&quot;,&quot;Midwest&quot;,&quot;West&quot;,&quot;Midwest&quot;,&quot;West&quot;,&quot;Northeast&quot;,
+    &quot;Northeast&quot;,&quot;West&quot;,&quot;Northeast&quot;,&quot;South&quot;,&quot;Midwest&quot;,&quot;Midwest&quot;,&quot;South&quot;,&quot;West&quot;,&quot;Northeast&quot;,&quot;Northeast&quot;,&quot;South&quot;,&quot;Midwest&quot;,&quot;South&quot;,&quot;South&quot;,&quot;West&quot;,
+    &quot;Northeast&quot;,&quot;South&quot;,&quot;West&quot;,&quot;South&quot;,&quot;Midwest&quot;,&quot;West&quot;
+  )
+)</pre>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h2 style="margin-top: 28px; font-size: 21px; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 6px;"><strong>Deliverables
+&amp; Grading Rubric (20 Points)</strong></h2>
+<p>Submit a <strong>zip file or GitHub repository link</strong>
+containing your <strong><strong>fetch_bls_data.R</strong></strong>,
+<strong><strong>app.R</strong></strong> (3-tab Shiny dashboard built from
+the starter <strong>app.R</strong>), and <strong><strong>data/</strong></strong>
+folder. Your app must run cleanly via <strong>shiny::runApp()</strong>
+without runtime errors <em>(Posit Connect Cloud deployment is optional
+extra credit)</em>:</p>
+<ul>
+<li><strong>Introduction &amp; Research Questions</strong> (2 pts) -
+cohesive focus lens, context, at least 2 BLS datasets selected, and 3–5
+clear questions presented on Tab 1</li>
+<li><strong>Data Cleaning &amp; Preparation</strong> (3 pts) -
+documented startup pipeline handling missing values
+(<strong>2025-10-01</strong> gaps / OEWS suppression &amp; top-coding),
+<strong>o_group</strong>/FIPS filtering, small-area cutoffs, and feature
+engineering, summarized on Tab 1</li>
+<li><strong>Visualizations (6 distinct chart types - 1 pt each)</strong>
+(6 pts) - 6 distinct <strong>ggplot2</strong> chart types connected to Shiny
+controls on Tab 2 with appropriate encodings, legible labels and zero
+overlapping text.</li>
+<li><strong>Task 3: Weighted vs. Unweighted Investigation ("Typical
+County" vs. "Typical Worker")</strong> (1 pt) - computing and comparing
+an unweighted vs. employment-weighted metric across groups (e.g., county
+median vs. employment-weighted average weekly wages in
+<strong>bls_qcew_county.csv</strong>, or unweighted vs. weighted
+<strong>workers_per_estab</strong>), explaining what the gap reveals about
+geographic concentration, and verifying against official BLS
+<strong>US000</strong> / Data Viewer totals (noting small-county disclosure
+suppression)</li>
+<li><strong>Statistical Hypothesis Testing</strong> (2 pts) - at least
+one formal test (<strong>t.test()</strong>, <strong>aov()</strong>,
+<strong>chisq.test()</strong>, or <strong>cor.test()</strong>) displaying
+<em>H</em><sub>0</sub>/<em>H</em><sub>1</sub>, test statistic, p-value,
+decision at α = 0.05, and a clear plain-English conclusion on Tab 3</li>
+<li><strong>Linear Regression Modeling (<strong>lm()</strong>) &amp; Live
+Predictor</strong> (4 pts) - well-suited dataset &amp; <strong>lm()</strong>
+model built in the final modeling section (after EDA and hypothesis
+testing), displaying rationale/equation, <em>R</em><sup>2</sup> &amp;
+<strong>broom::tidy()</strong> coefficients,
+<strong>geom_smooth(method = "lm")</strong> + Residuals vs. Fitted
+diagnostics, and interactive prediction inputs calling
+<strong>predict()</strong> with a 95% confidence interval and benchmark
+comparison on Tab 3</li>
+<li><strong>Written Insights &amp; Narrative</strong> (2 pts) - clear,
+plain-English interpretation displayed beside each chart, hypothesis
+test, and model diagnostic inside the Shiny app</li>
+<li><strong>Extra Credit - Working Shiny app deployed to Posit Connect
+Cloud</strong> (0.5 pt)</li>
+</ul>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Video
+Presentation Requirement (Max 10 Minutes)</strong></h3>
+<p>You will present your findings by creating a video of a
+<strong>maximum of 10 minutes duration</strong>, explaining the code and
+the workings of your project; <strong>all team members must explain
+their part in the project to receive credit</strong> <em>(or walk
+through the full project if working individually)</em>. Share the
+<strong>video URL on Canvas</strong> for evaluation. <strong>Failing to
+provide the video will result in a deduction of 2 points.</strong> The
+easiest way to record this video is to start a <strong>Google
+Meet</strong> or <strong>Zoom</strong> meeting and record the session
+while each team member takes turns walking through their
+contribution.</p>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h2 style="margin-top: 28px; font-size: 21px; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 6px;"><strong>Statistical
+&amp; Derived Metric Definitions</strong></h2>
+<p>Use this reference to interpret and explain every statistical
+quantity and derived metric used across the BLS datasets,
+visualizations, and <strong>lm()</strong> model.</p>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>1. Weighting &amp;
+Central Tendency</strong></h3>
+<table style="border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px;">
+<thead style="background-color: #f4f6f8; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">
+<tr>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Term</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Formula / Definition</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Plain-Language Meaning &amp; When to Use
+It</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Unweighted Mean</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><em>x̄</em> = (1 / <em>n</em>)
+Σ<sub><em>i</em>=1..<em>n</em></sub> <em>x<sub>i</sub></em></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Simple arithmetic average where every
+county, metro, or occupation counts equally (<strong>1</strong> vote each),
+regardless of workforce size. Sensitive to extreme outliers.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Unweighted Median ("Typical
+County")</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Middle value (50th percentile) after
+sorting <em>x</em><sub>1</sub> ≤ <em>x</em><sub>2</sub> ≤ … ≤
+<em>x<sub>n</sub></em></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Half of all counties pay below this value
+and half pay above it. Resistant to extreme outliers, but treats a
+county with 10 workers identically to one with 500,000 workers.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Weighted Average / Weighted Mean
+("Typical Worker")</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><em>w̄<sub>w</sub></em> = (Σ
+<em>n<sub>i</sub> w<sub>i</sub></em>) / (Σ <em>n<sub>i</sub></em>) = (Σ
+total_annual_wages<sub><em>i</em></sub>) / (52 × Σ
+annual_avg_emplvl<sub><em>i</em></sub>)</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Averages wages in proportion to each
+county's employment (<em>n<sub>i</sub></em>). Represents the paycheck of
+the <strong>typical U.S. worker</strong> rather than the typical
+geographic county.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Weighted Median</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Smallest sorted wage
+<em>w<sub>k</sub></em> where cumulative weight reaches 50%:
+Σ<sub><em>i</em>=1..<em>k</em></sub> <em>n<sub>i</sub></em> ≥ 0.5 ×
+Σ<sub><em>i</em>=1..<em>n</em></sub> <em>n<sub>i</sub></em></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">The wage where <strong>half of all
+workers</strong> earn less and half earn more (unlike the unweighted
+median, where half of <em>counties</em> earn less). Combines outlier
+resistance with workforce weighting.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Weighted-vs-Unweighted Gap
+(%)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">100 × (Weighted Avg / Unweighted Median −
+1)</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Measures how sharply high-wage jobs
+concentrate in large metro hubs. A huge positive gap (e.g.,
+<strong>+174%</strong> in Tech) signals extreme geographic concentration; a
+small gap signals broad nationwide dispersion.</td>
+</tr>
+</tbody>
+</table>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>2.
+Time-Series &amp; Labor-Market Derived Metrics</strong></h3>
+<table style="border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px;">
+<thead style="background-color: #f4f6f8; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">
+<tr>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Term</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Formula / Definition</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Plain-Language Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Real Wage
+(<strong>Real_Wage</strong>)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Avg_Hourly_Earnings<sub><em>t</em></sub> ×
+(CPI<sub>base</sub> / CPI<sub><em>t</em></sub>)</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Inflation-adjusted hourly pay expressed in
+constant purchasing-power dollars of your chosen reference month
+(<strong>CPI_base</strong>). Shows whether paychecks actually buy more over
+time.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Window-Indexed Series
+(<strong>Index = 100</strong>)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">100 × (<em>x<sub>t</sub></em> /
+<em>x</em><sub><em>t</em><sub>0</sub></sub>)</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Rescales mixed-unit series (dollars, CPI
+points, thousands of workers) to <strong>100</strong> at the start month
+(<em>t</em><sub>0</sub>) of a chart window so lines compare cumulative
+percentage change fairly on one y-axis.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Year-over-Year (YoY) %
+Change</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">100 × (<em>x<sub>t</sub></em> /
+<em>x</em><sub><em>t</em>−12</sub> − 1)</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Percentage growth compared to the exact
+same calendar month one year earlier (<strong>lag(value, 12)</strong> in R).
+Removes recurring seasonal swings and converts trending levels into
+stationary growth rates.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Quits-to-Layoffs Ratio
+(<strong>quits_to_layoffs</strong>)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">JOLTS_Quits_k /
+JOLTS_Layoffs_Discharges_k</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Indicator of worker bargaining power and
+labor-market tightness. Values well above <strong>1.0</strong> mean workers
+are voluntarily leaving jobs far faster than employers are laying them
+off.</td>
+</tr>
+</tbody>
+</table>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>3.
+Distribution, Inequality &amp; Geographic Concentration
+Metrics</strong></h3>
+<table style="border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px;">
+<thead style="background-color: #f4f6f8; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">
+<tr>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Term</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Formula / Definition</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Plain-Language Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Wage Percentiles
+(<strong>p10</strong>, <strong>p25</strong>, <strong>p50</strong>, <strong>p75</strong>,
+<strong>p90</strong>) &amp; IQR</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Value below which <em>p</em>% of workers
+earn; IQR = <em>p</em><sub>75</sub> − <em>p</em><sub>25</sub></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Positional benchmarks describing
+entry-level (<strong>p10</strong>), typical (<strong>p50</strong> = median), and
+senior (<strong>p90</strong>) pay; IQR captures the spread of the middle
+<strong>50%</strong> of workers without distortion from extreme tails.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>90/10 Spread Ratio
+(<strong>spread_ratio</strong>) &amp; Dollar Gap</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><em>a</em><sub>pct90</sub> /
+<em>a</em><sub>pct10</sub> and <em>a</em><sub>pct90</sub> −
+<em>a</em><sub>pct10</sub></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Measures career earnings upside - how many
+times (or how many dollars) more top-decile earners make than
+entry-level workers in the same occupation.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Pay Skewness
+(<strong>pay_skew</strong>)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">(<em>a</em><sub>mean</sub> −
+<em>a</em><sub>median</sub>) / <em>a</em><sub>median</sub></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Captures right-tail top-heaviness: when
+<strong>pay_skew &gt; 0</strong>, a small group of very high earners pulls
+the mean above the median (common in Arts/Sports, Sales, and Legal
+occupations).</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Average Workplace Size
+(<strong>workers_per_estab</strong>)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">annual_avg_emplvl / annual_avg_estabs</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Total employees
+(<strong>annual_avg_emplvl</strong>) divided by number of business locations
+(<strong>annual_avg_estabs</strong>) in a county and industry (e.g.,
+<strong>1,000</strong> workers ÷ <strong>50</strong> stores = <strong>20</strong>
+workers per business), distinguishing small-shop markets from
+large-facility hubs.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Location Quotient
+(<strong>loc_quotient</strong>)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">(Local occupation employment share) /
+(U.S. occupation employment share)</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Measures geographic specialization:
+<strong>LQ = 1.0</strong> matches the U.S. average, <strong>LQ &gt; 1.0</strong>
+indicates a regional cluster (e.g., Software Developers in Silicon
+Valley), and <strong>LQ &lt; 1.0</strong> indicates
+under-representation.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Metro Pay Premium
+(%)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">100 × (<em>a</em><sub>median, MSA</sub> −
+<em>a</em><sub>median, US</sub>) / <em>a</em><sub>median, US</sub></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Percentage premium (<strong>&gt; 0%</strong>)
+or discount (<strong>&lt; 0%</strong>) that a specific metro area pays for
+the exact same occupation compared to the U.S. national median.</td>
+</tr>
+</tbody>
+</table>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>4. Linear
+Regression (<strong>lm()</strong>) &amp; Inference Terms</strong></h3>
+<table style="border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px;">
+<thead style="background-color: #f4f6f8; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">
+<tr>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Term</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Formula / Definition</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Plain-Language Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Ordinary Least Squares (OLS) Slope
+(<em>β̂<sub>j</sub></em>)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Minimizes
+Σ<sub><em>i</em>=1..<em>n</em></sub> (<em>y<sub>i</sub></em> −
+<em>ŷ<sub>i</sub></em>)<sup>2</sup></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Expected change in the response <em>Y</em>
+for a one-unit increase in predictor <em>X<sub>j</sub></em>, holding all
+other predictors in the model constant.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Log-Log Elasticity</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">log(<em>Y</em>) = <em>β</em><sub>0</sub> +
+<em>β</em><sub>1</sub> log(<em>X</em>) + <em>ε</em></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">A 1% increase in <em>X</em> is associated
+with roughly a <em>β</em><sub>1</sub>% change in <em>Y</em>; exactly
+doubling <em>X</em> shifts <em>Y</em> by 100 ×
+(2<sup><em>β</em><sub>1</sub></sup> − 1)%.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><em>R</em><sup>2</sup> &amp;
+Adjusted <em>R</em><sup>2</sup></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><em>R</em><sup>2</sup> = 1 − [Σ
+(<em>y<sub>i</sub></em> − <em>ŷ<sub>i</sub></em>)<sup>2</sup>] / [Σ
+(<em>y<sub>i</sub></em> − <em>ȳ</em>)<sup>2</sup>]</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Fraction of total variance in <em>Y</em>
+explained by the model (<strong>0</strong> to <strong>1</strong>).
+<strong>Adjusted <em>R</em><sup>2</sup></strong> penalizes adding extra
+predictors that do not meaningfully improve fit.</td>
+</tr>
+<tr>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>Residual (<em>e<sub>i</sub></em>)
+&amp; Residual Std. Error (RSE)</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><em>e<sub>i</sub></em> =
+<em>y<sub>i</sub></em> − <em>ŷ<sub>i</sub></em>; RSE = √[Σ
+<em>e<sub>i</sub></em><sup>2</sup> / (<em>n</em> − <em>p</em> − 1)]</td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;">Prediction error for observation
+<em>i</em> (<strong>Actual - Fitted</strong>). Plotting residuals vs. fitted
+values checks linearity and constant variance; RSE measures typical
+error size in the units of <em>Y</em>.</td>
+</tr>
+</tbody>
+</table>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h2 style="margin-top: 28px; font-size: 21px; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 6px;"><strong>Official
+BLS Dataset Field &amp; Column Documentation</strong></h2>
+<p>For complete definitions of raw columns in your downloaded
+<strong>data/*.csv</strong> files (such as <strong>a_mean</strong>,
+<strong>a_median</strong>, <strong>a_pct10</strong>–<strong>a_pct90</strong>,
+<strong>h_mean</strong>, <strong>loc_quotient</strong>, <strong>jobs_1000</strong>,
+<strong>o_group</strong>, <strong>area_fips</strong>, <strong>agglvl_code</strong>,
+<strong>annual_avg_wkly_wage</strong>, and BLS series IDs), consult the
+official BLS documentation:</p>
+<table style="border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px;">
+<thead style="background-color: #f4f6f8; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">
+<tr>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Dataset(s)</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Key Columns</th>
+<th style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; font-weight: 600;">Official BLS Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>bls_timeseries.csv</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>series_id</strong>,
+<strong>metric</strong>, <strong>date</strong>, <strong>value</strong>,
+<strong>footnotes</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><a
+href="https://www.bls.gov/help/hlpforma.htm">BLS Series ID Formats
+(<strong>hlpforma.htm</strong>)</a></td>
+</tr>
+<tr>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>bls_qcew_county.csv</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>area_fips</strong>,
+<strong>own_code</strong>, <strong>agglvl_code</strong>,
+<strong>annual_avg_estabs</strong>, <strong>annual_avg_emplvl</strong>,
+<strong>total_annual_wages</strong>, <strong>annual_avg_wkly_wage</strong>,
+<strong>avg_annual_pay</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><a
+href="https://www.bls.gov/cew/about-data/downloadable-file-layouts/annual/naics-based-annual-layout.htm">QCEW
+Annual CSV Field Layout</a></td>
+</tr>
+<tr>
+<td
+style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong><strong>bls_oews_national.csv</strong></strong>
+&amp; <strong><strong>bls_oews_msa.csv</strong></strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><strong>area</strong>, <strong>occ_code</strong>,
+<strong>o_group</strong>, <strong>tot_emp</strong>, <strong>jobs_1000</strong>,
+<strong>loc_quotient</strong>,
+<strong>h_mean</strong>/<strong>h_median</strong>/<strong>h_pct10</strong>–<strong>90</strong>,
+<strong>a_mean</strong>/<strong>a_median</strong>/<strong>a_pct10</strong>–<strong>90</strong>,
+<strong>emp_prse</strong>, <strong>mean_prse</strong></td>
+<td style="text-align: left; border: 1px solid #d0d7de; padding: 8px 12px; vertical-align: top;"><a
+href="https://www.bls.gov/oes/tables.htm">OEWS Data Tables &amp; Field
+Descriptions</a> · <a
+href="https://www.bls.gov/oes/current/oes_tec.htm">OEWS Technical
+Notes</a> · <a href="https://www.bls.gov/oes/oes_ques.htm">OEWS
+FAQs</a></td>
+</tr>
+</tbody>
+</table>
+<hr style="border: 0; border-top: 1px solid #d0d7de; margin: 24px 0;" />
+<h2 style="margin-top: 28px; font-size: 21px; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 6px;"><strong>Using
+AI Coding Assistants (Encouraged - Industry Standard)</strong></h2>
+<p>You are welcome and encouraged to use <strong>Google Antigravity
+(AGY)</strong>, <strong>Claude</strong>, or any other AI coding
+assistant of your choice (such as ChatGPT, or GitHub Copilot)
+while building this project. In today's data science and software
+industry, collaborating effectively with AI assistants to write
+<strong>tidyverse</strong> pipelines, debug Shiny reactivity, and iterate on
+visualizations is an expected day-to-day skill.</p>
+<h3 style="margin-top: 22px; font-size: 17px; font-weight: 700;"><strong>Recommended
+Free-to-Start AI Assistants</strong></h3>
+<ul>
+<li><strong>Google Antigravity (AGY):</strong> <a
+href="https://antigravity.google"><span>https://antigravity.google</span></a>
+- <strong>Free to download and use</strong> within standard usage
+limits. Antigravity is an agentic AI IDE &amp; CLI that works directly
+inside your local project folder, so it can inspect your BLS CSVs, help
+write and debug <strong>fetch_bls_data.R</strong> and <strong>app.R</strong>,
+and run checks locally.</li>
+<li><strong>Claude (Anthropic):</strong> <a
+href="https://claude.ai"><span>https://claude.ai</span></a> -
+<strong>Free tier available (<strong>$0/month</strong>, no credit card
+required)</strong> via web, desktop, and mobile apps (subject to
+periodic usage/message caps; paid Pro plans add higher limits and Claude
+Code). Great for brainstorming research questions, debugging
+<strong>ggplot2</strong> / Shiny code, and refining plain-English
+statistical explanations.</li>
+<li><strong>Any Other Assistant You Prefer:</strong> Feel free to use
+ChatGPT, GitHub Copilot, etc. - whichever fits your workflow best.</li>
+</ul>
+<blockquote style="border-left: 4px solid #0969da; background-color: #f6f8fa; margin: 16px 0; padding: 10px 14px;">
+<p><strong>Your Responsibility as the Analyst:</strong> Treat AI as a
+pair programmer, not an autopilot. <strong>Do a thorough code review and
+read, understand, and digest every single line of code the AI
+generates</strong> before accepting it - never copy-paste code you
+cannot explain. Always run the code yourself, verify every number
+against your actual BLS CSVs, double-check edge cases (like
+<strong>2025-10-01</strong> <strong>NA</strong>s, <strong>area_fips</strong> leading
+zeros, and <strong>o_group</strong> double-counting), and make sure you can
+clearly walk through every line of your code, chart, hypothesis test,
+and <strong>lm()</strong> coefficient in your own words during your video
+presentation.</p>
+</blockquote>
+
+</div>
+</body>
+</html>
